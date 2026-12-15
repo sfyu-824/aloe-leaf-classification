@@ -29,6 +29,11 @@ MODEL_LIST = [
 ]
 
 
+def count_parameters(model):
+    """返回模型总参数量（单位：个）。"""
+    return sum(p.numel() for p in model.parameters())
+
+
 def make_criterion(class_counts):
     """类别不均衡时，按各类别训练样本数反比构造加权交叉熵。"""
     kwargs = {"label_smoothing": CONFIG["label_smoothing"]}
@@ -39,7 +44,7 @@ def make_criterion(class_counts):
     return nn.CrossEntropyLoss(**kwargs)
 
 
-def run_training(model, model_name, train_loader, val_loader, criterion):
+def run_training(model, model_name, train_loader, val_loader, criterion, tag=None):
     model = model.to(DEVICE)
     warmup_epochs = CONFIG.get("warmup_epochs", 0)
     freeze_backbone = warmup_epochs > 0 and model_name == "mobilenetv3_eca"
@@ -58,7 +63,7 @@ def run_training(model, model_name, train_loader, val_loader, criterion):
     scheduler = CosineAnnealingLR(optimizer, T_max=CONFIG["epochs"])
     early_stop = EarlyStopping(CONFIG["early_stop_patience"])
 
-    weight_path = f"{WEIGHT_DIR}/{model_name}.pth"
+    weight_path = f"{WEIGHT_DIR}/{model_name}_{tag}.pth" if tag else f"{WEIGHT_DIR}/{model_name}.pth"
     best_val = 0.0
 
     for epoch in range(CONFIG["epochs"]):
@@ -149,18 +154,20 @@ def save_gradcam_examples(model, loader, n=4):
 
 
 def evaluate_and_summarize(model, model_name, test_loader, summary,
-                           save_gradcam=False):
+                           save_gradcam=False, tag=None):
     y_true, y_pred = collect_predictions(model, test_loader)
     metric = compute_metrics(y_true, y_pred)
-    plot_confusion_matrix(
-        y_true, y_pred, CLASS_NAMES,
-        f"{FIGURE_DIR}/{model_name}_confusion_matrix.png",
-    )
+    metric["params"] = count_parameters(model)
+    cm_name = f"{model_name}_{tag}_confusion_matrix.png" if tag else f"{model_name}_confusion_matrix.png"
+    plot_confusion_matrix(y_true, y_pred, CLASS_NAMES, f"{FIGURE_DIR}/{cm_name}")
     if save_gradcam:
         save_gradcam_examples(model, test_loader)
         print(f"[{model_name}] 已生成 Grad-CAM 热力图")
-    summary[model_name] = metric
-    print(f"{model_name} 测试集指标：{metric}\n")
+    key = f"{model_name}_{tag}" if tag else model_name
+    summary[key] = metric
+    print(f"{key} 测试集指标：Acc {metric['accuracy']:.4f} | "
+          f"Macro-F1 {metric['macro_f1']:.4f} | "
+          f"参数量 {metric['params'] / 1e6:.2f}M\n")
 
 
 def main():
@@ -191,7 +198,8 @@ def main():
     for name, metric in summary.items():
         print(f"{name:20s} 验证Acc {metric['val_acc']:.4f} | "
               f"测试Acc {metric['accuracy']:.4f} | "
-              f"Macro-F1 {metric['macro_f1']:.4f}")
+              f"Macro-F1 {metric['macro_f1']:.4f} | "
+              f"参数量 {metric['params'] / 1e6:.2f}M")
 
 
 if __name__ == "__main__":

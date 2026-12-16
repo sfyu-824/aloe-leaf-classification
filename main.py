@@ -6,7 +6,7 @@ from PIL import Image as PILImage
 from torch.optim.lr_scheduler import CosineAnnealingLR
 
 from config import (
-    IS_KAGGLE, DEVICE, NUM_CLASSES, CLASS_NAMES, CONFIG,
+    IS_KAGGLE, DEVICE, NUM_CLASSES, CLASS_NAMES, ENGLISH_CLASS_NAMES, CONFIG,
     DATA_DIR, WEIGHT_DIR, FIGURE_DIR,
     NORMALIZE_MEAN, NORMALIZE_STD,
 )
@@ -159,7 +159,8 @@ def evaluate_and_summarize(model, model_name, test_loader, summary,
     metric = compute_metrics(y_true, y_pred)
     metric["params"] = count_parameters(model)
     cm_name = f"{model_name}_{tag}_confusion_matrix.png" if tag else f"{model_name}_confusion_matrix.png"
-    plot_confusion_matrix(y_true, y_pred, CLASS_NAMES, f"{FIGURE_DIR}/{cm_name}")
+    # 图表使用英文类别名，避免 Kaggle/Linux 环境缺少中文字体导致乱码
+    plot_confusion_matrix(y_true, y_pred, ENGLISH_CLASS_NAMES, f"{FIGURE_DIR}/{cm_name}")
     if save_gradcam:
         save_gradcam_examples(model, test_loader)
         print(f"[{model_name}] 已生成 Grad-CAM 热力图")

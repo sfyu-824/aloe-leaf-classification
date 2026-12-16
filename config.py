@@ -34,6 +34,8 @@ IMAGE_SIZE = 224
 
 CLASS_DIRS = ["Aloe Rust", "Anthracnose", "Leaf Spot", "Sunburn", "Healthy"]
 CLASS_NAMES = ["锈病", "炭疽病", "叶斑病", "晒伤", "健康叶片"]
+# 混淆矩阵等图表使用英文类别名，避免 Linux/Kaggle 环境缺少中文字体导致乱码
+ENGLISH_CLASS_NAMES = ["Rust", "Anthracnose", "Leaf Spot", "Sunburn", "Healthy"]
 NUM_CLASSES = len(CLASS_NAMES)
 
 DATASET_SUBDIR = "final"

@@ -30,8 +30,11 @@ def plot_confusion_matrix(y_true, y_pred, class_names, save_path):
     plt.figure(figsize=(7, 6))
     sns.heatmap(cm, annot=True, fmt="d", cmap="Blues",
                 xticklabels=class_names, yticklabels=class_names)
-    plt.xlabel("预测类别")
-    plt.ylabel("真实类别")
+    # 坐标轴标签使用英文，避免 Linux/Kaggle 环境缺少中文字体导致乱码
+    plt.xlabel("Predicted Label")
+    plt.ylabel("True Label")
+    plt.xticks(rotation=30, ha="right")
+    plt.yticks(rotation=0)
     plt.tight_layout()
     plt.savefig(save_path, dpi=300)
     plt.close()
